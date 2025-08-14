@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Analysis Results</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        h1 { color: #005A9E; }
+        table { border-collapse: collapse; width: 60%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>Model-Driven Revenue Forecast</h1>
+    <table>
+        <tr>
+            <th>Year</th>
+            <th>Productivity</th>
+            <th>Intelligent Cloud</th>
+            <th>Personal Computing</th>
+        </tr>
+        {% for i in range(data.years|length) %}
+        <tr>
+            <td>{{ data.years[i] }}</td>
+            <td>${{ "%.0f"|format(data.productivity[i])|int }}M</td>
+            <td>${{ "%.0f"|format(data.cloud[i])|int }}M</td>
+            <td>${{ "%.0f"|format(data.pc[i])|int }}M</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <br>
+    <a href="/">Analyze Another PDF</a>
+</body>
+</html>
