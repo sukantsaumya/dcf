@@ -1,60 +1,81 @@
+"""
+Segment revenue forecaster: reads Microsoft's FY2024 annual report (Form 10-K), pulls revenue for
+its three reporting segments and projects each one five years ahead with a linear trend.
+
+This is the first step of a DCF model (revenue projections). The two earlier years come from
+Microsoft's FY2023 10-K, so the parser expects the FY2024 filing and refuses any other year rather
+than mixing years silently.
+"""
+
+from __future__ import annotations
+
 import re
-import PyPDF2
-import pandas as pd
-from sklearn.linear_model import LinearRegression
+
 import numpy as np
+import pandas as pd
+from pypdf import PdfReader
+from sklearn.linear_model import LinearRegression
 
-def extract_latest_revenue(pdf_path):
-    all_text = ""
-    try:
-        with open(pdf_path, 'rb') as pdf_file:
-            pdf_reader = PyPDF2.PdfReader(pdf_file)
-            for page in pdf_reader.pages:
-                page_text = page.extract_text()
-                if page_text:
-                    all_text += page_text.replace('\n', ' ')
-    except Exception as e:
-        print(f"Error reading PDF: {e}")
-        return None
+SEGMENTS = {
+    "productivity": ("Productivity and Business Processes", r"Productivity and Business Processes\s*\$\s*([\d,]+)"),
+    "cloud": ("Intelligent Cloud", r"Intelligent Cloud\s+\$?\s*([\d,]+)"),
+    "pc": ("More Personal Computing", r"More Personal Computing\s+\$?\s*([\d,]+)"),
+}
 
-    pattern_prod = r"Productivity and Business Processes\s*\$\s*([\d,]+)"
-    pattern_cloud = r"Intelligent Cloud\s+([\d,]+)"
-    pattern_pc = r"More Personal Computing\s+([\d,]+)"
+# Segment revenue in $ millions, as reported in Microsoft's FY2023 10-K.
+HISTORY = {
+    2022: {"productivity": 63364, "cloud": 75251, "pc": 59655},
+    2023: {"productivity": 69274, "cloud": 87907, "pc": 54734},
+}
+SUPPORTED_YEAR = 2024
+YEARS_AHEAD = 5
 
-    match_prod = re.search(pattern_prod, all_text)
-    match_cloud = re.search(pattern_cloud, all_text)
-    match_pc = re.search(pattern_pc, all_text)
 
-    revenues = {}
-    if match_prod: revenues['Productivity'] = int(match_prod.group(1).replace(',', ''))
-    if match_cloud: revenues['Intelligent_Cloud'] = int(match_cloud.group(1).replace(',', ''))
-    if match_pc: revenues['Personal_Computing'] = int(match_pc.group(1).replace(',', ''))
-    return revenues
+class UnsupportedFiling(ValueError):
+    """The PDF isn't a filing this tool can read (wrong year, or the segment table wasn't found)."""
 
-def run_analysis(pdf_path):
-    latest_revenues = extract_latest_revenue(pdf_path)
-    if not latest_revenues or len(latest_revenues) < 3:
-        return None # Failed to get data
 
-    data = {
-        'Year': [2022, 2023, 2024],
-        'Productivity': [63364, 69274, latest_revenues['Productivity']],
-        'Intelligent_Cloud': [75251, 87907, latest_revenues['Intelligent_Cloud']],
-        'Personal_Computing': [59655, 54734, latest_revenues['Personal_Computing']]
-    }
-    df = pd.DataFrame(data)
+def pdf_text(pdf_path: str) -> str:
+    """All the text in the PDF on one line (the filing's tables wrap unpredictably)."""
+    reader = PdfReader(pdf_path)
+    return " ".join((page.extract_text() or "").replace("\n", " ") for page in reader.pages)
 
-    X = df[['Year']]
-    model_prod = LinearRegression().fit(X, df['Productivity'])
-    model_cloud = LinearRegression().fit(X, df['Intelligent_Cloud'])
-    model_pc = LinearRegression().fit(X, df['Personal_Computing'])
-    
-    future_years = pd.DataFrame({'Year': [2025, 2026, 2027, 2028, 2029]})
-    
-    forecast_data = {
-        'years': future_years['Year'].tolist(),
-        'productivity': model_prod.predict(future_years).tolist(),
-        'cloud': model_cloud.predict(future_years).tolist(),
-        'pc': model_pc.predict(future_years).tolist()
-    }
-    return forecast_data
+
+def fiscal_year(text: str) -> int | None:
+    m = re.search(r"fiscal year ended\s+\w+\s+\d{1,2},\s*(\d{4})", text, re.IGNORECASE)
+    return int(m.group(1)) if m else None
+
+
+def parse_segments(text: str) -> dict[str, int]:
+    """Latest-year revenue per segment, in $ millions (the first figure after each segment name)."""
+    out = {}
+    for key, (_, pattern) in SEGMENTS.items():
+        m = re.search(pattern, text)
+        if m:
+            out[key] = int(m.group(1).replace(",", ""))
+    return out
+
+
+def forecast(latest: dict[str, int], year: int = SUPPORTED_YEAR, ahead: int = YEARS_AHEAD) -> dict:
+    """Fit a straight line to each segment's last three years and extend it `ahead` years."""
+    rows = [{"year": y, **v} for y, v in HISTORY.items()] + [{"year": year, **latest}]
+    df = pd.DataFrame(rows)
+    future = np.arange(year + 1, year + ahead + 1).reshape(-1, 1)
+    out = {"base_year": year, "latest": latest, "years": future.ravel().tolist()}
+    for key in SEGMENTS:
+        model = LinearRegression().fit(df[["year"]].to_numpy(), df[key].to_numpy())
+        out[key] = [round(float(v)) for v in model.predict(future)]
+    return out
+
+
+def run_analysis(pdf_path: str) -> dict:
+    text = pdf_text(pdf_path)
+    year = fiscal_year(text)
+    if year != SUPPORTED_YEAR:
+        found = f"fiscal year {year}" if year else "no fiscal year"
+        raise UnsupportedFiling(f"Expected Microsoft's FY{SUPPORTED_YEAR} 10-K, found {found}.")
+    latest = parse_segments(text)
+    missing = [SEGMENTS[k][0] for k in SEGMENTS if k not in latest]
+    if missing:
+        raise UnsupportedFiling(f"Couldn't find segment revenue for: {', '.join(missing)}.")
+    return forecast(latest, year)

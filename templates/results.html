@@ -2,34 +2,38 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Analysis Results</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forecast: Segment Revenue Forecaster</title>
     <style>
-        body { font-family: sans-serif; margin: 20px; }
-        h1 { color: #005A9E; }
-        table { border-collapse: collapse; width: 60%; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #f2f2f2; }
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
+        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: right; }
+        th:first-child, td:first-child { text-align: left; }
+        tr.actual td { font-weight: 600; background: #f6f6f6; }
+        p.note { color: #666; font-size: 0.9em; }
     </style>
 </head>
 <body>
-    <h1>Model-Driven Revenue Forecast</h1>
+    <h1>Segment revenue forecast</h1>
+    <p>$ millions. FY{{ data.base_year }} is read from the filing; later years are a linear trend
+       fitted to FY{{ data.base_year - 2 }}&ndash;FY{{ data.base_year }}.</p>
     <table>
         <tr>
-            <th>Year</th>
-            <th>Productivity</th>
-            <th>Intelligent Cloud</th>
-            <th>Personal Computing</th>
+            <th>Fiscal year</th>
+            {% for key, seg in segments.items() %}<th>{{ seg[0] }}</th>{% endfor %}
+        </tr>
+        <tr class="actual">
+            <td>FY{{ data.base_year }} (actual)</td>
+            {% for key in segments %}<td>{{ "{:,}".format(data.latest[key]) }}</td>{% endfor %}
         </tr>
         {% for i in range(data.years|length) %}
         <tr>
-            <td>{{ data.years[i] }}</td>
-            <td>${{ "%.0f"|format(data.productivity[i])|int }}M</td>
-            <td>${{ "%.0f"|format(data.cloud[i])|int }}M</td>
-            <td>${{ "%.0f"|format(data.pc[i])|int }}M</td>
+            <td>FY{{ data.years[i] }}</td>
+            {% for key in segments %}<td>{{ "{:,}".format(data[key][i]) }}</td>{% endfor %}
         </tr>
         {% endfor %}
     </table>
-    <br>
-    <a href="/">Analyze Another PDF</a>
+    <p class="note">A straight line through three points is a simple starting assumption, not a prediction.</p>
+    <p><a href="/">Analyse another file</a></p>
 </body>
 </html>

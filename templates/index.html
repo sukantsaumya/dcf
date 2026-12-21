@@ -2,18 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Financial Analysis Tool</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Segment Revenue Forecaster</title>
     <style>
-        body { font-family: sans-serif; text-align: center; margin-top: 50px; }
-        h1 { color: #333; }
-        form { margin-top: 30px; }
+        body { font-family: system-ui, sans-serif; max-width: 640px; margin: 60px auto; padding: 0 16px; color: #222; }
+        h1 { margin-bottom: 4px; }
+        p { color: #555; line-height: 1.5; }
+        form { margin-top: 28px; display: flex; gap: 12px; align-items: center; }
+        .error { background: #fdecea; color: #8a1c13; padding: 10px 14px; border-radius: 6px; }
     </style>
 </head>
 <body>
-    <h1>Upload a 10-K PDF for Analysis</h1>
+    <h1>Segment Revenue Forecaster</h1>
+    <p>Upload Microsoft's FY2024 annual report (Form 10-K, as a PDF). The app reads revenue for each
+       business segment and projects it five years ahead with a linear trend: the first step of a DCF model.</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <form action="/analyze" method="post" enctype="multipart/form-data">
-        <input type="file" name="pdf_file" accept=".pdf" required>
-        <button type="submit">Analyze</button>
+        <input type="file" name="pdf_file" accept=".pdf,application/pdf" required>
+        <button type="submit">Analyse</button>
     </form>
 </body>
 </html>

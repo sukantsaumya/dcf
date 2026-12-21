@@ -1,41 +1,44 @@
-from flask import Flask, render_template, request
-from werkzeug.utils import secure_filename
+"""Flask front end: upload a 10-K PDF, get the segment revenue forecast."""
+
 import os
-import analysis_engine # Imports our other python script
+import tempfile
+
+from flask import Flask, render_template, request
+
+import analysis_engine
+from analysis_engine import SEGMENTS, UnsupportedFiling
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = 'uploads/'
+app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024  # 10-K PDFs are around 10 MB
 
-# Create the uploads folder if it doesn't exist
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-@app.route('/')
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/analyze', methods=['POST'])
+
+@app.route("/analyze", methods=["POST"])
 def analyze():
-    if 'pdf_file' not in request.files:
-        return "No file part"
-    
-    file = request.files['pdf_file']
-    if file.filename == '':
-        return "No selected file"
+    file = request.files.get("pdf_file")
+    if not file or not file.filename:
+        return render_template("index.html", error="Choose a PDF file first."), 400
+    head = file.stream.read(5)
+    file.stream.seek(0)
+    if head != b"%PDF-":
+        return render_template("index.html", error="That file isn't a PDF."), 400
 
-    if file and file.filename.endswith('.pdf'):
-        filename = secure_filename(file.filename)
-        pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        file.save(pdf_path)
-        
-        # Run our analysis engine on the uploaded file
-        forecast_results = analysis_engine.run_analysis(pdf_path)
-        
-        if forecast_results:
-            return render_template('results.html', data=forecast_results)
-        else:
-            return "Could not extract data from the PDF. The format might be unsupported."
-    
-    return "Invalid file type. Please upload a PDF."
+    # Work on a temporary copy and delete it afterwards: uploads are never kept.
+    fd, path = tempfile.mkstemp(suffix=".pdf")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            file.save(out)
+        result = analysis_engine.run_analysis(path)
+    except UnsupportedFiling as exc:
+        return render_template("index.html", error=str(exc)), 422
+    finally:
+        os.remove(path)
+    return render_template("results.html", data=result, segments=SEGMENTS)
 
-if __name__ == '__main__':
-    app.run(debug=True)
+
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
