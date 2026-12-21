@@ -4,6 +4,8 @@
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+**Live demo: [segment-revenue-forecaster.onrender.com](https://segment-revenue-forecaster.onrender.com/)** (free server: the first visit after a quiet spell takes about a minute to wake up)
+
 A small Flask app that reads Microsoft's FY2024 annual report (Form 10-K) as a PDF, pulls the
 revenue of each business segment out of it and projects each one five years ahead. Revenue
 projections are the first step of a discounted-cash-flow (DCF) valuation; the numbers sit in a
@@ -42,7 +44,8 @@ save it as a PDF and upload it. Set `FLASK_DEBUG=1` for debug mode while develop
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sukantsaumya/dcf)
 
 `render.yaml` describes a free Render web service (gunicorn, one worker). The free plan sleeps
-when idle, so the first visit after a while takes about a minute.
+when idle, so the first visit after a while takes about a minute, and reading a full 10-K
+takes 1–2 minutes.
 
 ## Tests
 
