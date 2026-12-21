@@ -1,20 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Forecast: Segment Revenue Forecaster</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
-        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
-        th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: right; }
-        th:first-child, td:first-child { text-align: left; }
-        tr.actual td { font-weight: 600; background: #f6f6f6; }
-        p.note { color: #666; font-size: 0.9em; }
-    </style>
-</head>
-<body>
-    <h1>Segment revenue forecast</h1>
+{% extends "base.html" %}
+{% block title %}Segment forecast · DCF Lab{% endblock %}
+{% block content %}
+<div class="card"><h1>Segment revenue forecast</h1>
     <p>$ millions. FY{{ data.base_year }} is read from the filing; later years are a linear trend
        fitted to FY{{ data.base_year - 2 }}&ndash;FY{{ data.base_year }}.</p>
     <table>
@@ -35,6 +22,6 @@
     </table>
     {% if sample %}<p class="note">Sample: text extracted from Microsoft's FY2024 10-K (the cover page and segment table).</p>{% endif %}
     <p class="note">A straight line through three points is a simple starting assumption, not a prediction.</p>
-    <p><a href="/">Analyse another file</a></p>
-</body>
-</html>
+    <p><a href="/">Back</a> · <a href="/company/MSFT">Full DCF for Microsoft</a></p>
+</div>
+{% endblock %}

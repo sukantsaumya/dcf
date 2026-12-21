@@ -10,3 +10,6 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      # SEC requires an app name and contact email in the User-Agent; set it in the Render dashboard.
+      - key: SEC_USER_AGENT
+        sync: false

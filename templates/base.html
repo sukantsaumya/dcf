@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}DCF Lab{% endblock %}</title>
+    <meta name="description" content="Value any US-listed company with a discounted-cash-flow model built from its SEC filings.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="top"><div class="wrap">
+        <a class="brand" href="/">DCF Lab</a>
+        <form action="/company" method="get">
+            <input type="text" name="ticker" placeholder="Ticker, e.g. AAPL" aria-label="Ticker" size="14" value="{{ ticker or '' }}">
+            <button type="submit">Value</button>
+        </form>
+    </div></header>
+    <main><div class="wrap">{% block content %}{% endblock %}</div></main>
+    <footer><div class="wrap">
+        Figures from companies' 10-K filings via SEC's XBRL API; share prices from Yahoo Finance.
+        A teaching model, not investment advice. <a href="https://github.com/sukantsaumya/dcf">Code on GitHub</a>.
+    </div></footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

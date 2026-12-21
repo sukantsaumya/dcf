@@ -1,51 +1,78 @@
-# Segment Revenue Forecaster
+# DCF Lab
 
 [![tests](https://github.com/sukantsaumya/dcf/actions/workflows/tests.yml/badge.svg)](https://github.com/sukantsaumya/dcf/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Live demo: [segment-revenue-forecaster.onrender.com](https://segment-revenue-forecaster.onrender.com/)** (free server: the first visit after a quiet spell takes about a minute to wake up)
+**Live demo: [segment-revenue-forecaster.onrender.com](https://segment-revenue-forecaster.onrender.com/)**
+(free server: the first visit after a quiet spell takes about a minute to wake up)
 
-A small Flask app that reads Microsoft's FY2024 annual report (Form 10-K) as a PDF, pulls the
-revenue of each business segment out of it and projects each one five years ahead. Revenue
-projections are the first step of a discounted-cash-flow (DCF) valuation; the numbers sit in a
-138-page filing, and this does the reading for you.
+Type a US ticker and get a discounted-cash-flow valuation built from the company's own 10-K filings:
+six years of reported figures, three ways to project revenue, free cash flow, a value per share
+compared with the market price, the return that price implies, scenarios and a sensitivity grid.
+Every assumption is a slider.
 
-![Forecast table for Microsoft's three segments, FY2024 actual to FY2029](docs/results.png)
+![Apple's valuation page: value per share vs price, assumptions, revenue methods and the cash-flow bridge](docs/company.png)
 
-## How it works
+## What it does
 
-1. **Read the PDF.** `pypdf` extracts the text of every page.
-2. **Check the filing.** The fiscal year is read from the cover page ("For the Fiscal Year Ended
-   June 30, 2024"). Any other year is refused with a clear message, because the two earlier years
-   the model uses are fixed (below), and mixing years would give a wrong answer silently.
-3. **Find the segment revenue.** Regular expressions find the segment table and take the latest
-   figure for Productivity and Business Processes ($77,728M), Intelligent Cloud ($105,362M) and More
-   Personal Computing ($62,032M).
-4. **Project it.** For each segment, a linear regression is fitted to FY2022–FY2024 (FY2022 and
-   FY2023 as reported in Microsoft's FY2023 10-K) and extended to FY2029.
+1. **Pulls the filings.** SEC's XBRL API gives every figure companies tag in their 10-Ks. The app
+   reads six fiscal years of revenue, operating income, pre-tax income, tax, net income, operating
+   cash flow, capital spending and depreciation, plus cash, debt and shares outstanding from the
+   latest balance sheet and cover page. Restated years use the most recent filing; companies that
+   switch tags over time (Microsoft moved from `SalesRevenueNet` to the ASC 606 revenue tag) are
+   stitched together. Banks and insurers, which report no operating income or capital spending,
+   are refused with an explanation.
+2. **Sets starting assumptions from history.** Growth starts at the six-year revenue CAGR; margin,
+   tax rate, depreciation and capital spending are three-year averages (clipped to sensible
+   ranges). The discount rate (9%) and long-run growth (2.5%) are standard starting points.
+3. **Projects revenue three ways**, shown side by side: a linear trend (scikit-learn), constant
+   growth at the CAGR, and growth that fades to the long-run rate by the final year.
+4. **Values the cash flows.** Free cash flow to the firm = operating profit × (1 − tax) +
+   depreciation − capital spending − extra working capital. Each year is discounted at the WACC,
+   plus a Gordon-growth terminal value. Enterprise value + cash − debt = equity value, divided by
+   shares outstanding.
+5. **Puts it in context.**
+   - **Value vs price**, with the latest share price from Yahoo Finance.
+   - **The return the price implies** (a reverse DCF): the discount rate at which the model's value
+     equals the market price. "Apple at $338 returns 5.3% a year if this forecast comes true" is
+     easier to judge than "the model says $146".
+   - **Bear / base / bull** scenarios (growth ∓3 points, margin ∓2 points).
+   - **Sensitivity grid** of value per share over WACC × long-run growth, coloured against the price.
+   - Warnings when most of the value sits beyond the forecast, free cash flow turns negative, or a
+     figure had to be estimated.
 
-Uploaded files are processed in a temporary file and deleted straight away. No PDF to hand? The
-**Try the sample** button runs the same analysis on text extracted from the real filing
-([samples/](samples/msft-fy2024-10k-excerpt.txt)).
+The original version of the project is still on the home page: a **segment reader** that parses
+Microsoft's FY2024 10-K PDF with `pypdf` and regular expressions, pulls revenue for its three
+business segments and projects each one ahead (with a sample button for visitors without the PDF).
 
 ## Run it
 
 ```bash
 pip install -r requirements.txt
-python app.py            # http://127.0.0.1:5000
+echo 'SEC_USER_AGENT=your-app-name you@example.com' > .env   # SEC requires a contact
+python app.py                                                # http://127.0.0.1:5000
 ```
 
-Download the filing from SEC EDGAR ([Microsoft's FY2024 10-K](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=10-K)),
-save it as a PDF and upload it. Set `FLASK_DEBUG=1` for debug mode while developing.
+SEC asks every client to identify itself in the User-Agent and to stay under 10 requests a second;
+the app caches each company for six hours. `FLASK_DEBUG=1` turns on debug mode.
 
 ## Deploy
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sukantsaumya/dcf)
 
-`render.yaml` describes a free Render web service (gunicorn, one worker). The free plan sleeps
-when idle, so the first visit after a while takes about a minute, and reading a full 10-K
-takes 1–2 minutes.
+`render.yaml` describes a free Render web service (gunicorn, one worker). Set `SEC_USER_AGENT` in
+the service's environment.
+
+## Code
+
+| File | What it does |
+| --- | --- |
+| `sec.py` | Ticker lookup and annual figures from SEC's XBRL API, with caching |
+| `valuation.py` | Revenue methods, free cash flow, DCF, scenarios, sensitivity, reverse DCF |
+| `prices.py` | Latest share price (optional; the page works without it) |
+| `analysis_engine.py` | The Microsoft 10-K PDF segment reader |
+| `app.py`, `templates/`, `static/` | Flask app; the company page redraws with Chart.js as sliders move |
 
 ## Tests
 
@@ -54,16 +81,18 @@ pip install pytest
 pytest -q
 ```
 
-The tests cover the fiscal-year and segment parsing (on text extracted from the real filing), the
-regression, refusing other years or missing segments, the sample, and the upload flow (non-PDF files are
-rejected and uploads aren't kept). They run on every push with GitHub Actions.
+20 tests, run on every push: the SEC parsing (full years only, restatements, tag switches, share
+classes, debt fallbacks, refusing banks), the DCF worked by hand (20 a year forever at 10% is
+200), each revenue method, scenarios and sensitivity, the reverse DCF, the API routes and errors,
+and the PDF reader and upload flow. No test needs the network.
 
-## Limits and next steps
+## Limits
 
-- It reads one company's filing for one year. Other companies name their segments differently.
-- Three points and a straight line is a starting assumption, not a forecast to rely on.
-- Next: margins and capital spending to turn revenue into free cash flow, then discount it to a
-  valuation (the rest of the DCF).
+- It's a teaching model: one discount rate for every company unless you change it, no
+  share-based-compensation or lease adjustments, and debt is long-term debt including its current
+  portion.
+- XBRL tags vary between companies; when a figure is missing, the page says what it assumed.
+- Not investment advice.
 
 ## License
 

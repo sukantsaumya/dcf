@@ -1,33 +1,33 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Segment Revenue Forecaster</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 640px; margin: 60px auto; padding: 0 16px; color: #222; }
-        h1 { margin-bottom: 4px; }
-        p { color: #555; line-height: 1.5; }
-        form { margin-top: 28px; display: flex; gap: 12px; align-items: center; }
-        .hint { color: #777; font-size: 0.9em; }
-        .error { background: #fdecea; color: #8a1c13; padding: 10px 14px; border-radius: 6px; }
-    </style>
-</head>
-<body>
-    <h1>Segment Revenue Forecaster</h1>
-    <p>Upload Microsoft's FY2024 annual report (Form 10-K, as a PDF). The app reads revenue for each
-       business segment and projects it five years ahead with a linear trend: the first step of a DCF model.</p>
-    {% if error %}<p class="error">{{ error }}</p>{% endif %}
-    <form action="/sample" method="post">
-        <button type="submit">Try the sample</button>
+{% extends "base.html" %}
+{% block content %}
+<h1>Value a company from its filings</h1>
+<p class="lead">Type a US ticker. The app pulls six years of revenue, margins, cash flow, debt and shares from the
+   company's 10-K filings, projects revenue three ways, turns it into free cash flow and discounts it to a value
+   per share. Every assumption is a slider.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="card">
+    <form action="/company" method="get" style="display:flex; gap:8px; flex-wrap:wrap">
+        <input type="text" name="ticker" placeholder="Ticker, e.g. MSFT" aria-label="Ticker" required autofocus>
+        <button type="submit">Value it</button>
+    </form>
+    <div class="picks">{% for p in picks %}<a href="/company/{{ p }}">{{ p }}</a>{% endfor %}</div>
+    <p class="hint">Works best for companies that sell things (tech, consumer, industrial). Banks and insurers report
+       differently and aren't supported. The first company after a quiet spell can take a minute while the free server wakes up.</p>
+</div>
+
+<div class="card">
+    <h2>Segment reader: Microsoft's annual report</h2>
+    <p class="hint">The original version of this project: reads Microsoft's FY2024 10-K as a PDF, pulls revenue for
+       each business segment and projects each one ahead.</p>
+    <form action="/sample" method="post" style="margin:10px 0">
+        <button type="submit" class="ghost">Try the sample</button>
         <span class="hint">uses text extracted from the real filing</span>
     </form>
     <form action="/analyze" method="post" enctype="multipart/form-data" onsubmit="this.querySelector('button').textContent='Reading the PDF…'">
         <input type="file" name="pdf_file" accept=".pdf,application/pdf" required>
-        <button type="submit">Analyse my PDF</button>
+        <button type="submit" class="ghost">Analyse my PDF</button>
     </form>
     <p class="hint">Get the filing from <a href="https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm">SEC EDGAR</a>
-       and print it to PDF. Reading a full 10-K takes 1–2 minutes on the free server.
-       Code on <a href="https://github.com/sukantsaumya/dcf">GitHub</a>.</p>
-</body>
-</html>
+       and print it to PDF. Reading a full 10-K takes 1–2 minutes on the free server.</p>
+</div>
+{% endblock %}

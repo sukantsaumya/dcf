@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ company.ticker }} DCF · DCF Lab{% endblock %}
+{% block content %}
+<h1>{{ company.name }} <span class="hint">{{ company.ticker }}</span></h1>
+<p class="lead">Discounted-cash-flow value built from {{ company.history|length }} years of 10-K data
+   (latest fiscal year ended {{ company.balance.as_of }}). Move any assumption and everything updates.</p>
+
+<div class="kpis" id="kpis"></div>
+<p class="warn" id="warn" hidden></p>
+
+<div class="grid side" style="margin-top:18px">
+    <div class="card" id="controls">
+        <h2>Assumptions</h2>
+        <div class="field">
+            <label for="method">Revenue method</label>
+            <select id="method" style="width:100%">
+                {% for key, label in methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div id="sliders"></div>
+        <button type="button" class="ghost" id="reset">Reset to the company's history</button>
+        <p class="note">Starting values are three-year averages from the filings (growth: the six-year revenue CAGR).
+           WACC and long-run growth are standard starting points, not company-specific.</p>
+    </div>
+    <div>
+        <div class="card">
+            <h2>Revenue: history and three ways to project it</h2>
+            <canvas id="revChart" height="140"></canvas>
+        </div>
+        <div class="grid two">
+            <div class="card">
+                <h2>From cash flow to value per share</h2>
+                <table class="bridge" id="bridge"></table>
+            </div>
+            <div class="card">
+                <h2>Scenarios</h2>
+                <table id="scen"></table>
+                <p class="note">Bear and bull move growth by ∓3 points and margin by ∓2 points.</p>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Free cash flow: history and forecast</h2>
+            <canvas id="fcfChart" height="120"></canvas>
+        </div>
+        <div class="card scroll">
+            <h2>Forecast detail ($ billions)</h2>
+            <table id="detail"></table>
+        </div>
+        <div class="card scroll">
+            <h2>Sensitivity: value per share</h2>
+            <table class="sens" id="sens"></table>
+            <p class="note">Rows: WACC. Columns: long-run growth. Green cells are above the current share price, red below.</p>
+        </div>
+        <div class="card scroll">
+            <h2>Reported history ($ billions)</h2>
+            <table id="history"></table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+window.DCF = {
+    ticker: {{ company.ticker|tojson }},
+    company: {{ company|tojson }},
+    defaults: {{ defaults|tojson }},
+    result: {{ result|tojson }},
+    price: {{ price|tojson }},
+    methods: {{ methods|tojson }},
+};
+</script>
+<script src="{{ url_for('static', filename='company.js') }}"></script>
+{% endblock %}
