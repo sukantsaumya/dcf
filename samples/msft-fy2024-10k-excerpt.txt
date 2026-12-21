@@ -1,0 +1,7 @@
+Text extracted with pypdf from Microsoft's Form 10-K for the fiscal year ended June 30, 2024
+(https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm):
+the cover page and the segment results table in Item 7. Used by the "Try the sample" button.
+
+UNITED STATES SECURITIES AND EXCHANGE COMMISSION Washington, D.C. 20549 FORM 10-K ANNUAL REPORT PURSUANT TO SECTION 13 OR 15(d) OF THE SECURITIES EXCHANGE ACT OF 1934 For the Fiscal Year Ended June 30, 2024
+
+PART II Item 7 SEGMENT RESULTS OF OPERATIONS (In millions, except percentages) 2024 2023 Percentage Change Revenue Productivity and Business Processes $ 77,728 $ 69,274 12% Intelligent Cloud 105,362 87,907 20% More Personal Computing 62,032 54,734 13% Total $ 245,122 $ 211,915 16% Operating Income Productivity and Business Processes $ 40,540 $ 34,189 19% Intelligent Cloud 49,584 37,884 31% More Personal Computing 19,309 16,450 17% Total $ 109,433 $ 88,523 24%

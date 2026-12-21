@@ -72,6 +72,12 @@ def test_upload_page_and_results(client, monkeypatch, tmp_path):
     assert seen and not os.path.exists(seen[0])
 
 
+def test_sample_runs_on_the_bundled_filing_text(client):
+    r = client.post("/sample")
+    assert r.status_code == 200
+    assert b"77,728" in r.data and b"179,840" in r.data  # FY2024 actual and FY2029 Intelligent Cloud
+
+
 def test_rejects_non_pdf_and_unsupported_filings(client, monkeypatch):
     assert upload(client, b"hello", "notes.pdf").status_code == 400
     assert client.post("/analyze", data={}).status_code == 400

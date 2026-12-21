@@ -23,7 +23,9 @@ projections are the first step of a discounted-cash-flow (DCF) valuation; the nu
 4. **Project it.** For each segment, a linear regression is fitted to FY2022–FY2024 (FY2022 and
    FY2023 as reported in Microsoft's FY2023 10-K) and extended to FY2029.
 
-Uploaded files are processed in a temporary file and deleted straight away.
+Uploaded files are processed in a temporary file and deleted straight away. No PDF to hand? The
+**Try the sample** button runs the same analysis on text extracted from the real filing
+([samples/](samples/msft-fy2024-10k-excerpt.txt)).
 
 ## Run it
 
@@ -35,6 +37,13 @@ python app.py            # http://127.0.0.1:5000
 Download the filing from SEC EDGAR ([Microsoft's FY2024 10-K](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=10-K)),
 save it as a PDF and upload it. Set `FLASK_DEBUG=1` for debug mode while developing.
 
+## Deploy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sukantsaumya/dcf)
+
+`render.yaml` describes a free Render web service (gunicorn, one worker). The free plan sleeps
+when idle, so the first visit after a while takes about a minute.
+
 ## Tests
 
 ```bash
@@ -43,7 +52,7 @@ pytest -q
 ```
 
 The tests cover the fiscal-year and segment parsing (on text extracted from the real filing), the
-regression, refusing other years or missing segments, and the upload flow (non-PDF files are
+regression, refusing other years or missing segments, the sample, and the upload flow (non-PDF files are
 rejected and uploads aren't kept). They run on every push with GitHub Actions.
 
 ## Limits and next steps

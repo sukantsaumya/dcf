@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+from pathlib import Path
 
 from flask import Flask, render_template, request
 
@@ -10,6 +11,7 @@ from analysis_engine import SEGMENTS, UnsupportedFiling
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024  # 10-K PDFs are around 10 MB
+SAMPLE = Path(__file__).parent / "samples" / "msft-fy2024-10k-excerpt.txt"
 
 
 @app.route("/")
@@ -38,6 +40,18 @@ def analyze():
     finally:
         os.remove(path)
     return render_template("results.html", data=result, segments=SEGMENTS)
+
+
+@app.route("/sample", methods=["POST"])
+def sample():
+    """The same analysis on text extracted from the real filing, for visitors without the PDF."""
+    result = analysis_engine.analyze_text(SAMPLE.read_text(encoding="utf-8"))
+    return render_template("results.html", data=result, segments=SEGMENTS, sample=True)
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return render_template("index.html", error="That file is over 30 MB."), 413
 
 
 if __name__ == "__main__":

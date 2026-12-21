@@ -69,7 +69,11 @@ def forecast(latest: dict[str, int], year: int = SUPPORTED_YEAR, ahead: int = YE
 
 
 def run_analysis(pdf_path: str) -> dict:
-    text = pdf_text(pdf_path)
+    return analyze_text(pdf_text(pdf_path))
+
+
+def analyze_text(text: str) -> dict:
+    """Check the filing's year, read the segment revenue and forecast it."""
     year = fiscal_year(text)
     if year != SUPPORTED_YEAR:
         found = f"fiscal year {year}" if year else "no fiscal year"

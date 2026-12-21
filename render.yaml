@@ -1,0 +1,12 @@
+# Render Blueprint: free web service for the live demo (render.com/deploy?repo=...).
+services:
+  - type: web
+    name: segment-revenue-forecaster
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker keeps memory inside the free plan; reading a full 10-K can take a while there.
+    startCommand: gunicorn app:app --workers 1 --timeout 180 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8

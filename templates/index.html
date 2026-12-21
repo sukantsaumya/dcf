@@ -9,6 +9,7 @@
         h1 { margin-bottom: 4px; }
         p { color: #555; line-height: 1.5; }
         form { margin-top: 28px; display: flex; gap: 12px; align-items: center; }
+        .hint { color: #777; font-size: 0.9em; }
         .error { background: #fdecea; color: #8a1c13; padding: 10px 14px; border-radius: 6px; }
     </style>
 </head>
@@ -17,9 +18,16 @@
     <p>Upload Microsoft's FY2024 annual report (Form 10-K, as a PDF). The app reads revenue for each
        business segment and projects it five years ahead with a linear trend: the first step of a DCF model.</p>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
-    <form action="/analyze" method="post" enctype="multipart/form-data">
-        <input type="file" name="pdf_file" accept=".pdf,application/pdf" required>
-        <button type="submit">Analyse</button>
+    <form action="/sample" method="post">
+        <button type="submit">Try the sample</button>
+        <span class="hint">uses text extracted from the real filing</span>
     </form>
+    <form action="/analyze" method="post" enctype="multipart/form-data" onsubmit="this.querySelector('button').textContent='Reading the PDF…'">
+        <input type="file" name="pdf_file" accept=".pdf,application/pdf" required>
+        <button type="submit">Analyse my PDF</button>
+    </form>
+    <p class="hint">Get the filing from <a href="https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm">SEC EDGAR</a>
+       and print it to PDF. Reading a full 10-K takes up to a minute on the free server.
+       Code on <a href="https://github.com/sukantsaumya/dcf">GitHub</a>.</p>
 </body>
 </html>
